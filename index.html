@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Image Slider</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: linear-gradient(145deg, #f0eaff 0%, #ded1f5 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 1rem;
+    }
+
+    .slider-wrapper {
+      width: 100%;
+      max-width: 1200px;
+      border-radius: 3rem;
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 40px 70px -20px rgba(25, 15, 45, 0.4),
+                  inset 0 1px 3px rgba(255,255,255,0.9);
+      padding: 2rem 2rem 2.4rem;
+      border: 1px solid rgba(255,255,255,0.6);
+      transition: all 0.3s ease;
+    }
+
+    .slider-frame {
+      position: relative;
+      width: 100%;
+      border-radius: 2.4rem;
+      overflow: hidden;
+      box-shadow: 0 25px 40px -12px rgba(0, 0, 0, 0.35);
+      aspect-ratio: 16 / 9;
+      background: #1a1530;
+    }
+
+    .slides-track {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.6s cubic-bezier(0.25, 0.1, 0.15, 1.05);
+      will-change: transform;
+    }
+
+    .slide {
+      flex: 0 0 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      padding: 1.5rem 2.2rem;
+    }
+
+    .slide::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, rgba(10, 5, 20, 0.3) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .slide-label {
+      z-index: 3;
+      background: rgba(20, 12, 36, 0.5);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 0.7rem 2rem;
+      border-radius: 60px;
+      color: white;
+      font-weight: 500;
+      font-size: clamp(1rem, 3.5vw, 1.4rem);
+      letter-spacing: 0.4px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+      transform: translateY(0);
+      transition: transform 0.2s;
+    }
+
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: clamp(3rem, 9vw, 4.5rem);
+      height: clamp(3rem, 9vw, 4.5rem);
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 2px solid rgba(255,255,255,0.8);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      color: #221d3a;
+      transition: all 0.25s;
+      box-shadow: 0 12px 28px rgba(18, 8, 36, 0.3);
+      z-index: 25;
+      user-select: none;
+      line-height: 1;
+    }
+
+    .nav-arrow:hover {
+      background: white;
+      transform: translateY(-50%) scale(1.08);
+      border-color: white;
+    }
+
+    .nav-arrow:active {
+      transform: translateY(-50%) scale(0.95);
+    }
+
+    .prev-arrow { left: 1.2rem; }
+    .next-arrow { right: 1.2rem; }
+
+    .dot-panel {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 2.2rem;
+      padding: 0.5rem 0.5rem;
+    }
+
+    .dot {
+      width: clamp(0.8rem, 4vw, 1.2rem);
+      height: clamp(0.8rem, 4vw, 1.2rem);
+      background: rgba(45, 30, 68, 0.3);
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border: 2px solid transparent;
+      backdrop-filter: blur(2px);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .dot.active {
+      background: #432f7a;
+      width: clamp(2.2rem, 7vw, 3rem);
+      background: #5c44b4;
+      border-color: rgba(255, 255, 255, 0.7);
+      box-shadow: 0 0 0 3px rgba(255, 250, 240, 0.6);
+    }
+
+    .dot:hover {
+      background: #6e56cf;
+      transform: scale(1.25);
+    }
+
+    .autoplay-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1.4rem;
+    }
+
+    .autoplay-toggle {
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255,255,255,0.8);
+      padding: 0.7rem 2.4rem;
+      border-radius: 60px;
+      font-size: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.8rem;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 8px 18px rgba(38, 22, 66, 0.15);
+      font-weight: 500;
+      color: #201b3a;
+    }
+
+    .autoplay-toggle:hover {
+      background: white;
+      transform: scale(1.02);
+      box-shadow: 0 12px 26px rgba(43, 28, 80, 0.25);
+    }
+
+    .status-dot {
+      width: 14px;
+      height: 14px;
+      background: #2a7f5a;
+      border-radius: 50%;
+      box-shadow: 0 0 0 2px rgba(255,255,255,0.7);
+      transition: background 0.2s;
+    }
+
+    .status-dot.paused {
+      background: #bf4b5a;
+    }
+
+    @media (max-width: 640px) {
+      .slider-wrapper {
+        padding: 1rem 1rem 1.8rem;
+        border-radius: 2.2rem;
+      }
+      .slider-frame {
+        border-radius: 1.8rem;
+      }
+      .prev-arrow { left: 0.6rem; }
+      .next-arrow { right: 0.6rem; }
+      .nav-arrow {
+        width: 2.6rem;
+        height: 2.6rem;
+        font-size: 1.8rem;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .slide-label {
+        padding: 0.4rem 1.2rem;
+        font-size: 0.9rem;
+      }
+      .dot-panel {
+        gap: 0.7rem;
+      }
+    }
+
+    .nav-arrow, .dot, .autoplay-toggle {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body>
+  <div class="slider-wrapper">
+    <div class="slider-frame">
+      <div class="slides-track" id="slidesTrack"></div>
+      <div class="nav-arrow prev-arrow" id="prevBtn">←</div>
+      <div class="nav-arrow next-arrow" id="nextBtn">→</div>
+    </div>
+    <div class="dot-panel" id="dotPanel"></div>
+    <div class="autoplay-bar">
+      <div class="autoplay-toggle" id="autoplayToggle">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="toggleLabel">pause autoplay</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      const slides = [
+        {
+          url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=1200&q=85&auto=format&fit=crop",
+          label: "Misty valley"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1682687982501-1e58ab814714?w=1200&q=85&auto=format&fit=crop",
+          label: "Coastal serenity"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1200&q=85&auto=format&fit=crop",
+          label: "Golden hour"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&q=85&auto=format&fit=crop",
+          label: "Lush peaks"
+        },
+        {
+          url: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1200&q=85&auto=format&fit=crop",
+          label: "Forest light"
+        }
+      ];
+
+      const track = document.getElementById('slidesTrack');
+      const dotPanel = document.getElementById('dotPanel');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const autoToggle = document.getElementById('autoplayToggle');
+      const statusDot = document.getElementById('statusDot');
+      const toggleLabel = document.getElementById('toggleLabel');
+
+      let currentIndex = 0;
+      let autoActive = true;
+      let autoInterval = null;
+      const slideCount = slides.length;
+
+      function initializeSlider() {
+        track.innerHTML = '';
+        dotPanel.innerHTML = '';
+
+        slides.forEach((slide, idx) => {
+          const slideDiv = document.createElement('div');
+          slideDiv.className = 'slide';
+          slideDiv.style.backgroundImage = `linear-gradient(0deg, rgba(15,10,25,0.2), rgba(0,0,0,0.1)), url('${slide.url}')`;
+          
+          const labelSpan = document.createElement('span');
+          labelSpan.className = 'slide-label';
+          labelSpan.textContent = slide.label;
+          slideDiv.appendChild(labelSpan);
+          
+          track.appendChild(slideDiv);
+        });
+
+        for (let i = 0; i < slideCount; i++) {
+          const dot = document.createElement('div');
+          dot.className = 'dot';
+          if (i === 0) dot.classList.add('active');
+          dot.dataset.index = i;
+          dot.addEventListener('click', dotClickHandler);
+          dotPanel.appendChild(dot);
+        }
+
+        updateSlidePosition();
+      }
+
+      function dotClickHandler(e) {
+        const dot = e.currentTarget;
+        const index = parseInt(dot.dataset.index, 10);
+        if (!isNaN(index) && index !== currentIndex) {
+          goToSlide(index);
+        }
+      }
+
+      function updateSlidePosition() {
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+        const dots = document.querySelectorAll('.dot');
+        dots.forEach((dot, idx) => {
+          if (idx === currentIndex) {
+            dot.classList.add('active');
+          } else {
+            dot.classList.remove('active');
+          }
+        });
+      }
+
+      function nextSlide() {
+        if (slideCount === 0) return;
+        currentIndex = (currentIndex + 1) % slideCount;
+        updateSlidePosition();
+        restartAutoplayIfActive();
+      }
+
+      function prevSlide() {
+        if (slideCount === 0) return;
+        currentIndex = (currentIndex - 1 + slideCount) % slideCount;
+        updateSlidePosition();
+        restartAutoplayIfActive();
+      }
+
+      function goToSlide(index) {
+        if (index < 0 || index >= slideCount || index === currentIndex) return;
+        currentIndex = index;
+        updateSlidePosition();
+        restartAutoplayIfActive();
+      }
+
+      function startAutoplay() {
+        if (autoInterval) clearInterval(autoInterval);
+        autoInterval = setInterval(() => {
+          if (autoActive) {
+            currentIndex = (currentIndex + 1) % slideCount;
+            updateSlidePosition();
+          }
+        }, 3200);
+      }
+
+      function stopAutoplay() {
+        if (autoInterval) {
+          clearInterval(autoInterval);
+          autoInterval = null;
+        }
+      }
+
+      function restartAutoplayIfActive() {
+        if (autoActive) {
+          stopAutoplay();
+          startAutoplay();
+        }
+      }
+
+      function toggleAutoplay() {
+        autoActive = !autoActive;
+        if (autoActive) {
+          startAutoplay();
+          statusDot.classList.remove('paused');
+          toggleLabel.textContent = 'pause autoplay';
+        } else {
+          stopAutoplay();
+          statusDot.classList.add('paused');
+          toggleLabel.textContent = 'start autoplay';
+        }
+      }
+
+      function bindEvents() {
+        prevBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          prevSlide();
+        });
+
+        nextBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          nextSlide();
+        });
+
+        autoToggle.addEventListener('click', toggleAutoplay);
+      }
+
+      initializeSlider();
+      bindEvents();
+
+      if (autoActive) {
+        startAutoplay();
+        statusDot.classList.remove('paused');
+        toggleLabel.textContent = 'pause autoplay';
+      } else {
+        statusDot.classList.add('paused');
+        toggleLabel.textContent = 'start autoplay';
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          stopAutoplay();
+        } else {
+          if (autoActive) startAutoplay();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        stopAutoplay();
+      });
+
+      window.addEventListener('resize', () => {
+        track.style.transform = `translateX(-${currentIndex * 100}%)`;
+      });
+
+    })();
+  </script>
+</body>
+</html>
